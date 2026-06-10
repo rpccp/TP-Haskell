@@ -1,0 +1,169 @@
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{mathtools}
+\usepackage{listings}
+\usepackage[margin=1in]{geometry}
+
+% Macros for indentation and related concepts
+\newcommand{\indentar}{\mathsf{indentar}}
+\newcommand{\Vacio}{\mathsf{Vacio}}
+\newcommand{\Texto}{\mathsf{Texto}}
+\newcommand{\Linea}{\mathsf{Linea}}
+\newcommand{\Doc}{\mathsf{Doc}}
+\newcommand{\Int}{\mathsf{Int}}
+\newcommand{\String}{\mathsf{String}}
+\newcommand{\foldDoc}{\mathsf{foldDoc}}
+
+% Macro for equational reasoning steps
+\newcommand{\eqreason}[2]{\begin{array}{ll} & #1 \\ & \quad \{\text{#2}\} \\ \end{array}}
+
+% Macro for induction hypothesis reference
+\newcommand{\indh}{\text{(HI)}}
+
+\title{Demostración - Ejercicio 10}
+\author{Grupo: Listo el pollo}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section*{Enunciado}
+Se pide demostrar utilizando razonamiento ecuacional e inducción estructural que para todo
+$n, m :: \Int$ positivos y $x :: \Doc$,
+\[\indentar~n~(\indentar~m~x) = \indentar~(n+m)~x\]
+
+\section*{Lemas sugeridos}
+\begin{itemize}
+    \item \{L0\} $\indentar~k~\Vacio = \Vacio$ para todo $k :: \Int$ positivo.
+    \item \{L1\} $\indentar~k~(\Texto~s~d) = \Texto~s~(\indentar~k~d)$ para todo $k :: \Int$ positivo, $s :: \String$ y $d :: \Doc$.
+    \item \{L2\} $\indentar~m~(\Linea~k~d) = \Linea~(m+k)~(\indentar~m~d)$ para todo $m, k :: \Int$ positivos y $d :: \Doc$.
+\end{itemize}
+
+\section*{Definiciones}
+\begin{itemize}
+    \item Tipo de dato $\Doc$:
+          \begin{verbatim}
+data Doc
+  = Vacio
+  | Texto String Doc
+  | Linea Int Doc
+  deriving (Eq, Show)
+\end{verbatim}
+
+    \item Función $\foldDoc$:
+          \begin{verbatim}
+foldDoc :: b -> (String -> b -> b) -> (Int -> b -> b) -> Doc -> b
+{FD0} foldDoc fVacio fTexto fLinea Vacio = fVacio
+{FD1} foldDoc fVacio fTexto fLinea (Texto s d) = fTexto s (rec d)
+{FD2} foldDoc fVacio fTexto fLinea (Linea n d) = fLinea n (rec d)
+  where
+    rec = foldDoc fVacio fTexto fLinea
+\end{verbatim}
+
+    \item Función $\indentar$:
+          \begin{verbatim}
+indentar :: Int -> Doc -> Doc
+{I0} indentar i = foldDoc Vacio Texto (\e recd -> Linea (i + e) recd)
+\end{verbatim}
+\end{itemize}
+
+\newpage
+\section*{Demostración de los lemas}
+
+\subsection*{Lema \{L0\}: $\indentar~k~\Vacio = \Vacio$}
+Vamos a demostrar que:
+\[\forall{k::\Int}~\text{positivo.}~\indentar~k~\Vacio = \Vacio \]
+\begin{align*}
+    \indentar~k~\Vacio & = \foldDoc~\Vacio~\Texto~(\backslash e~recd\rightarrow \Linea~(k+e)~recd)~\Vacio & \text{(Por I0)}  \\
+                       & = \Vacio                                                                         & \text{(Por FD0)}
+\end{align*}
+
+\subsection*{Lema \{L1\}: $\indentar~k~(\Texto~s~d) = \Texto~s~(\indentar~k~d)$}
+Queremos ver que:
+\[\forall{k::\Int}~\text{positivo.}~\forall{s::\String}\text{.}~\forall{d::\Doc}\text{.}~\indentar~k~(\Texto~s~d) = \Texto~s~(\indentar~k~d)\]
+\begin{align*}
+    \indentar~k~(\Texto~s~d) & = \foldDoc~\Vacio~\Texto~(\backslash e~recd\rightarrow \Linea~(k+e)~recd)~(\Texto~s~d) & \text{(Por I0)}  \\
+                             & = \Texto~s~(\foldDoc~\Vacio~\Texto~(\backslash e~recd\rightarrow \Linea~(k+e)~recd)~d) & \text{(Por FD1)} \\
+                             & = \Texto~s~(\indentar~k~d)                                                             & \text{(Por I0)}
+\end{align*}
+
+\subsection*{Lema \{L2\}: $\indentar~m~(\Linea~k~d) = \Linea~(m + k)~(\indentar~m~d)$}
+Probemos que:
+\[\forall{m,k::\Int}~\text{positivo.}~\forall{d::\Doc}\text{.}~\indentar~m~(\Linea~k~d) = \Linea~(m + k)~(\indentar~m~d)\]
+\begin{align*}
+    \indentar~m~(\Linea~k~d)                                                                                                                  = \foldDoc~\Vacio~\Texto~(\backslash e~recd\rightarrow \Linea~(m+e)~recd)~(\Linea~k~d) & \text{   (Por I0)}  \\
+    = (\backslash e~recd\rightarrow \Linea~(m+e)~recd)~k~(\foldDoc~\Vacio~\Texto~(\backslash e~recd\rightarrow \Linea~(m+e)~recd)~d)                                                                                                 & \text{   (Por FD2)} \\
+    =_{\beta} (\backslash recd\rightarrow \Linea~(m+k)~recd)~(\foldDoc~\Vacio~\Texto~(\backslash e~recd\rightarrow \Linea~(k+e)~recd)~d)                                                                                                                   \\
+    =_{\beta} \Linea~(m+k)~(\foldDoc~\Vacio~\Texto~(\backslash e~recd\rightarrow \Linea~(k+e)~recd)~d)                                                                                                                                                     \\
+    = \Linea~(m+k)~(indentar~m~d)                                                                                                                                                                                                    & \text{   (Por I0)}
+\end{align*}
+
+\section*{Demostración}
+Demostramos que $\indentar~n~(\indentar~m~x) = \indentar~(n+m)~x$ para todo $n, m :: \Int$ positivos y $x :: \Doc$ por inducción estructural sobre $x$.
+
+\subsection*{Predicado de inducción}
+Sea $P(x)$ el predicado definido como:
+\[P(x) \equiv \forall n, m :: \Int \text{ positivos}.~\indentar~n~(\indentar~m~x) = \indentar~(n+m)~x\]
+Demostraremos que $P(x)$ se cumple para todo $x :: \Doc$ mediante inducción estructural, comenzando con el caso base.
+
+\subsection*{Caso base: $x = \Vacio$}
+\[P(\Vacio) \equiv \forall n, m :: \Int \text{ positivos}.~\indentar~n~(\indentar~m~\Vacio) = \indentar~(n+m)~\Vacio\]
+\begin{align*}
+    \indentar~n~(\indentar~m~\Vacio) & = \indentar~n~\Vacio & \text{(Por L0)} \\
+                                     & = \Vacio             & \text{(Por L0)} \\
+    \indentar~(n+m)~\Vacio\          & = \Vacio\            & \text{(Por L0)}
+\end{align*}
+
+\subsection*{Caso inductivo: $x = \Texto~s~d$}
+\begin{center}
+    \fbox{
+        \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{
+            \begin{center}
+                \textbf{\{HI\}} $P(d) \equiv \forall n, m :: \Int \text{ positivos}.~\indentar~n~(\indentar~m~d) = \indentar~(n+m)~d$
+            \end{center}
+        }
+    }
+\end{center}
+
+Queremos probar que si la propiedad
+$P(x) \equiv \indentar~n~(\indentar~m~x) = \indentar~(n+m)~x$
+se cumple para algún documento $d$, entonces también se cumple $\forall{s::\String}$ tal que $\Texto~s~d$, es decir:
+$P(d) \Rightarrow P(\Texto~s~d)$
+
+\[P(\Texto~s~d) \equiv \indentar~n~(\indentar~m~(\Texto~s~d)) = \indentar~(n+m)~(\Texto~s~d)\]
+\begin{align*}
+    \indentar~n~(\indentar~m~(\Texto~s~d)) & = \indentar~n~(\Texto~s~(\indentar~m~d)) & \text{(Por L1)} \\
+                                           & = \Texto~s~(\indentar~n~(\indentar~m~d)) & \text{(Por L1)} \\
+                                           & = \Texto~s~(\indentar~(n+m)~d)           & \text{(Por HI)} \\
+                                           & = \indentar~(n+m)~(\Texto~s~d)           & \text{(Por L1)}
+\end{align*}
+
+\subsection*{Caso inductivo: $x = \Linea~k~d$}
+\begin{center}
+    \fbox{
+        \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{
+            \begin{center}
+                \textbf{\{HI\}} $P(d) \equiv \forall n, m :: \Int \text{ positivos}.~\indentar~n~(\indentar~m~d) = \indentar~(n+m)~d$
+            \end{center}
+        }
+    }
+\end{center}
+
+Queremos probar que si la propiedad
+$P(x) \equiv \indentar~n~(\indentar~m~x) = \indentar~(n+m)~x$
+se cumple para algún documento $d$, entonces también se cumple $\forall{i::\Int}$ positivo tal que $\Linea~i~d$, es decir:
+$P(d) \Rightarrow P(\Linea~i~d)$
+
+\[P(\Linea~i~d) \equiv \indentar~n~(\indentar~m~(\Linea~i~d)) = \indentar~(n+m)~(\Linea~i~d)\]
+\begin{align*}
+    \indentar~n~(\indentar~m~(\Linea~i~d)) & = \indentar~n~(\Linea~(m+i)~(\indentar~m~d))     & \text{(Por L2)} \\
+                                           & = \Linea~(n+(m+i))~(\indentar~n~(\indentar~m~d)) & \text{(Por L2)} \\
+                                           & = \Linea~((n+m)+i)~(\indentar~(n+m)~d)           & \text{(Por HI)} \\
+    \indentar~(n+m)~(\Linea~i~d)           & = \Linea~((n+m)+i)~(\indentar~(n+m)~d)           & \text{(Por L2)}
+\end{align*}
+
+$\therefore$ Queda demostrado que $\indentar~n~(\indentar~m~x) = \indentar~(n+m)~x$ para todo $n, m :: \Int$ positivos y $x :: \Doc$.
+
+\end{document}
